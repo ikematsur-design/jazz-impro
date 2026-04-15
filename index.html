@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jazz Improv">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<title>Jazz Improv Trainer</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #13131c;
+    --bg3: #1c1c28;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #f0f0f8;
+    --text2: #9090a8;
+    --text3: #5a5a70;
+    --blue: #4a9eff;
+    --blue-dim: rgba(74,158,255,0.15);
+    --green: #4cd48a;
+    --green-dim: rgba(76,212,138,0.15);
+    --amber: #ffb940;
+    --amber-dim: rgba(255,185,64,0.15);
+    --red: #ff6060;
+    --accent: #4a9eff;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    height: -webkit-fill-available;
+  }
+
+  /* Header */
+  .header {
+    padding: env(safe-area-inset-top, 12px) 16px 12px;
+    padding-top: max(env(safe-area-inset-top), 12px);
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .app-title { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .bpm-control { display: flex; align-items: center; gap: 8px; }
+  .bpm-label { font-size: 12px; color: var(--text2); }
+  .bpm-val { font-size: 14px; font-weight: 600; min-width: 32px; text-align: right; }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 70px; height: 3px;
+    background: var(--bg3);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Song picker */
+  .song-picker {
+    display: flex;
+    gap: 6px;
+    padding: 10px 16px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+  .song-picker::-webkit-scrollbar { display: none; }
+  .song-btn {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .song-btn.active {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+  }
+
+  /* Main scroll area */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 12px 12px;
+  }
+
+  /* Chord timeline */
+  .section { margin-top: 12px; }
+  .section-title { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .chord-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chord-chip {
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+    border: 0.5px solid var(--border);
+    background: var(--bg2);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    min-width: 58px;
+    text-align: center;
+    -webkit-user-select: none;
+  }
+  .chord-chip.current {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+    transform: scale(1.06);
+    box-shadow: 0 0 16px rgba(74,158,255,0.4);
+  }
+
+  /* Transport */
+  .transport {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 14px;
+  }
+  .play-btn {
+    flex: 1;
+    padding: 13px;
+    border-radius: var(--radius);
+    border: none;
+    background: var(--blue);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .play-btn:active { opacity: 0.8; transform: scale(0.98); }
+  .stop-btn {
+    padding: 13px 16px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    background: var(--bg2);
+    color: var(--text);
+    font-size: 16px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .stop-btn:active { opacity: 0.7; }
+
+  /* Info card */
+  .info-card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-top: 12px;
+  }
+  .chord-big { font-size: 36px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .chord-sub { font-size: 13px; color: var(--text2); margin-top: 4px; margin-bottom: 14px; }
+  .notes-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .note-badge {
+    padding: 5px 11px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .note-badge:active { transform: scale(0.92); }
+  .note-badge.root { background: var(--blue-dim); color: var(--blue); border: 0.5px solid var(--blue); }
+  .note-badge.chord-tone { background: var(--green-dim); color: var(--green); border: 0.5px solid var(--green); }
+  .note-badge.tension { background: var(--amber-dim); color: var(--amber); border: 0.5px solid var(--amber); }
+  .scale-hint { font-size: 12px; color: var(--text3); margin-top: 6px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--border); }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+  /* Tab switcher */
+  .tab-row {
+    display: flex;
+    gap: 4px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    margin-top: 12px;
+    margin-bottom: 10px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 7px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: var(--bg2);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+
+  /* Piano */
+  .piano-wrap { position: relative; height: 100px; border-radius: var(--radius-sm); overflow: hidden; }
+  .white-keys { display: flex; height: 100%; position: absolute; top: 0; left: 0; width: 100%; }
+  .white-key {
+    flex: 1;
+    background: #e8e8ec;
+    border: 0.5px solid #bbb;
+    border-radius: 0 0 5px 5px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.08s;
+  }
+  .white-key:active { background: #ccc; }
+  .white-key.root-k { background: #4a9eff; }
+  .white-key.chord-tone { background: #4cd48a; }
+  .white-key.tension { background: #ffb940; }
+  .key-label {
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    color: #444;
+    font-weight: 500;
+  }
+  .white-key.root-k .key-label,
+  .white-key.chord-tone .key-label,
+  .white-key.tension .key-label { color: rgba(0,0,0,0.7); }
+  .black-keys { position: absolute; top: 0; left: 0; width: 100%; height: 62%; pointer-events: none; display: flex; }
+  .black-key-slot { flex: 1; position: relative; }
+  .black-key {
+    position: absolute;
+    top: 0;
+    right: -35%;
+    width: 68%;
+    height: 100%;
+    background: #111;
+    border-radius: 0 0 4px 4px;
+    pointer-events: all;
+    cursor: pointer;
+    z-index: 2;
+    transition: background 0.08s;
+  }
+  .black-key:active { background: #333; }
+  .black-key.root-k { background: #1a5fcc; }
+  .black-key.chord-tone { background: #1a7a4a; }
+  .black-key.tension { background: #a07010; }
+
+  /* Fretboard */
+  .fretboard-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius-sm); }
+  .fretboard-svg { min-width: 340px; display: block; }
+
+  /* Bottom safe area */
+  .bottom-pad {
+    height: env(safe-area-inset-bottom, 0px);
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="app-title">🎷 Jazz Improv</div>
+  <div class="bpm-control">
+    <span class="bpm-label">BPM</span>
+    <input type="range" min="60" max="220" value="120" id="bpmSlider" oninput="setBpm(this.value)">
+    <span class="bpm-val" id="bpmVal">120</span>
+  </div>
+</div>
+
+<div class="song-picker" id="songPicker"></div>
+
+<div class="scroll-area">
+  <div class="section">
+    <div class="section-title">コード進行</div>
+    <div class="chord-row" id="chordRow"></div>
+  </div>
+
+  <div class="transport">
+    <button class="play-btn" id="playBtn" onclick="togglePlay()">
+      <span id="playIcon">▶</span>
+      <span id="playLabel">再生</span>
+    </button>
+    <button class="stop-btn" onclick="stopAll()">■</button>
+  </div>
+
+  <div class="info-card">
+    <div class="chord-big" id="chordName">—</div>
+    <div class="chord-sub" id="chordSub"></div>
+    <div class="notes-grid" id="notesGrid"></div>
+    <div class="scale-hint" id="scaleHint"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>ルート</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>コードトーン</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>テンション</div>
+    </div>
+  </div>
+
+  <div class="tab-row">
+    <button class="tab-btn active" onclick="setView('piano',this)">🎹 ピアノ</button>
+    <button class="tab-btn" onclick="setView('guitar',this)">🎸 ギター</button>
+  </div>
+
+  <div id="pianoView">
+    <div class="piano-wrap" id="pianoWrap"></div>
+  </div>
+  <div id="guitarView" style="display:none">
+    <div class="fretboard-wrap">
+      <svg class="fretboard-svg" id="fretSvg" viewBox="0 0 360 130" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-pad"></div>
+
+<script>
+const SONGS = [
+  {
+    name:"Autumn Leaves", bpm:120,
+    chords:[
+      {name:"Cm7",type:"マイナー7th",root:"C",tones:["C","Eb","G","Bb"],tensions:["D","F"],scale:"Cドリアン"},
+      {name:"F7",type:"ドミナント7th",root:"F",tones:["F","A","C","Eb"],tensions:["G","Bb"],scale:"Fミクソリディアン"},
+      {name:"B♭Maj7",type:"メジャー7th",root:"Bb",tones:["Bb","D","F","A"],tensions:["C","G"],scale:"B♭イオニアン"},
+      {name:"E♭Maj7",type:"メジャー7th",root:"Eb",tones:["Eb","G","Bb","D"],tensions:["F","C"],scale:"E♭イオニアン"},
+      {name:"Am7♭5",type:"ハーフディミニッシュ",root:"A",tones:["A","C","Eb","G"],tensions:["B","D"],scale:"Aロクリアン"},
+      {name:"D7",type:"ドミナント7th",root:"D",tones:["D","F#","A","C"],tensions:["E","Ab"],scale:"Dミクソリディアン♭9"},
+      {name:"Gm7",type:"マイナー7th",root:"G",tones:["G","Bb","D","F"],tensions:["A","Eb"],scale:"Gドリアン"},
+      {name:"Gm7",type:"マイナー7th",root:"G",tones:["G","Bb","D","F"],tensions:["A","Eb"],scale:"Gドリアン"},
+    ]
+  },
+  {
+    name:"Fly Me to the Moon", bpm:140,
+    chords:[
+      {name:"Am7",type:"マイナー7th",root:"A",tones:["A","C","E","G"],tensions:["B","D"],scale:"Aドリアン"},
+      {name:"Dm7",type:"マイナー7th",root:"D",tones:["D","F","A","C"],tensions:["E","G"],scale:"Dドリアン"},
+      {name:"G7",type:"ドミナント7th",root:"G",tones:["G","B","D","F"],tensions:["A","E"],scale:"Gミクソリディアン"},
+      {name:"CMaj7",type:"メジャー7th",root:"C",tones:["C","E","G","B"],tensions:["D","A"],scale:"Cイオニアン"},
+      {name:"FMaj7",type:"メジャー7th",root:"F",tones:["F","A","C","E"],tensions:["G","D"],scale:"Fイオニアン"},
+      {name:"Bm7♭5",type:"ハーフディミニッシュ",root:"B",tones:["B","D","F","A"],tensions:["C","E"],scale:"Bロクリアン"},
+      {name:"E7",type:"ドミナント7th",root:"E",tones:["E","G#","B","D"],tensions:["F#","Ab"],scale:"Eミクソリディアン♭9"},
+      {name:"Am7",type:"マイナー7th",root:"A",tones:["A","C","E","G"],tensions:["B","D"],scale:"Aドリアン"},
+    ]
+  },
+  {
+    name:"All The Things", bpm:130,
+    chords:[
+      {name:"Fm7",type:"マイナー7th",root:"F",tones:["F","Ab","C","Eb"],tensions:["G","Bb"],scale:"Fドリアン"},
+      {name:"B♭m7",type:"マイナー7th",root:"Bb",tones:["Bb","Db","F","Ab"],tensions:["C","Eb"],scale:"B♭ドリアン"},
+      {name:"E♭7",type:"ドミナント7th",root:"Eb",tones:["Eb","G","Bb","Db"],tensions:["F","Ab"],scale:"E♭ミクソリディアン"},
+      {name:"A♭Maj7",type:"メジャー7th",root:"Ab",tones:["Ab","C","Eb","G"],tensions:["Bb","F"],scale:"A♭イオニアン"},
+      {name:"D♭Maj7",type:"メジャー7th",root:"Db",tones:["Db","F","Ab","C"],tensions:["Eb","Bb"],scale:"D♭イオニアン"},
+      {name:"G7",type:"ドミナント7th",root:"G",tones:["G","B","D","F"],tensions:["A","E"],scale:"Gミクソリディアン"},
+      {name:"CMaj7",type:"メジャー7th",root:"C",tones:["C","E","G","B"],tensions:["D","A"],scale:"Cイオニアン"},
+      {name:"CMaj7",type:"メジャー7th",root:"C",tones:["C","E","G","B"],tensions:["D","A"],scale:"Cイオニアン"},
+    ]
+  }
+];
+
+const EH = {"Ab":"G#","Bb":"A#","Db":"C#","Eb":"D#","Gb":"F#"};
+const norm = n => EH[n]||n;
+const CHR = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+
+let songIdx=0, chordIdx=0, playing=false, timerId=null, beat=0, bpm=120, view='piano';
+let audioCtx=null;
+
+function getAudioCtx() {
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function noteFreq(name, octave) {
+  const idx = CHR.indexOf(norm(name));
+  if(idx<0) return 261.63;
+  const semis = (octave-4)*12 + idx - CHR.indexOf("C");
+  return 261.63 * Math.pow(2, semis/12);
+}
+
+function playTone(freq, dur=0.4, vol=0.18) {
+  const ctx = getAudioCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+dur);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(); osc.stop(ctx.currentTime+dur);
+}
+
+function playChordSound(chord) {
+  const octaves = {"C":3,"C#":3,"D":3,"D#":3,"E":3,"F":3,"F#":3,"G":3,"G#":3,"A":3,"A#":3,"B":2};
+  chord.tones.slice(0,4).forEach((n,i)=>{
+    const oct = octaves[norm(n)]||3;
+    setTimeout(()=>playTone(noteFreq(n,oct),1.2,0.12), i*30);
+  });
+}
+
+function playNoteByName(n) {
+  playTone(noteFreq(n,4), 0.5, 0.2);
+}
+
+function getNoteClass(note, chord) {
+  const n = norm(note);
+  if(n===norm(chord.root)) return 'root-k';
+  if(chord.tones.map(norm).includes(n)) return 'chord-tone';
+  if(chord.tensions.map(norm).includes(n)) return 'tension';
+  return '';
+}
+
+function setBpm(v) {
+  bpm=parseInt(v);
+  document.getElementById('bpmVal').textContent=bpm;
+  if(playing){stopAll();setTimeout(startPlay,80);}
+}
+
+function renderSongs() {
+  document.getElementById('songPicker').innerHTML = SONGS.map((s,i)=>
+    `<button class="song-btn${i===songIdx?' active':''}" onclick="selectSong(${i})">${s.name}</button>`
+  ).join('');
+}
+
+function selectSong(i) {
+  songIdx=i; chordIdx=0; beat=0;
+  bpm=SONGS[i].bpm;
+  document.getElementById('bpmVal').textContent=bpm;
+  document.getElementById('bpmSlider').value=bpm;
+  renderSongs(); renderChords(); updateDisplay();
+}
+
+function renderChords() {
+  document.getElementById('chordRow').innerHTML = SONGS[songIdx].chords.map((c,i)=>
+    `<div class="chord-chip${i===chordIdx?' current':''}" onclick="jumpChord(${i})">${c.name}</div>`
+  ).join('');
+}
+
+function jumpChord(i) { chordIdx=i; beat=i*4; updateDisplay(); }
+
+function updateDisplay() {
+  const chord = SONGS[songIdx].chords[chordIdx];
+  document.getElementById('chordName').textContent=chord.name;
+  document.getElementById('chordSub').textContent=chord.type;
+  document.getElementById('scaleHint').textContent='推奨スケール: '+chord.scale;
+  document.querySelectorAll('.chord-chip').forEach((el,i)=>{
+    el.className='chord-chip'+(i===chordIdx?' current':'');
+  });
+  const notesData = [
+    {n:chord.root,cls:'root'},
+    ...chord.tones.filter(t=>t!==chord.root).map(n=>({n,cls:'chord-tone'})),
+    ...chord.tensions.map(n=>({n,cls:'tension'})),
+  ];
+  document.getElementById('notesGrid').innerHTML = notesData.map(({n,cls})=>
+    `<span class="note-badge ${cls}" onclick="playNoteByName('${n}')">${n}</span>`
+  ).join('');
+  renderPiano(chord);
+  renderGuitar(chord);
+}
+
+function renderPiano(chord) {
+  const whites = ["C","D","E","F","G","A","B"];
+  const blacks = {"C":"C#","D":"D#","F":"F#","G":"G#","A":"A#"};
+  const wHtml = whites.map(n=>{
+    const cls=getNoteClass(n,chord);
+    return `<div class="white-key${cls?' '+cls:''}" onclick="playNoteByName('${n}')"><span class="key-label">${n}</span></div>`;
+  }).join('');
+  const bHtml = whites.map(n=>{
+    if(blacks[n]){
+      const bn=blacks[n], cls=getNoteClass(bn,chord);
+      return `<div class="black-key-slot"><div class="black-key${cls?' '+cls:''}" onclick="playNoteByName('${bn}')"></div></div>`;
+    }
+    return `<div class="black-key-slot"></div>`;
+  }).join('');
+  document.getElementById('pianoWrap').innerHTML=
+    `<div class="white-keys">${wHtml}</div><div class="black-keys">${bHtml}</div>`;
+}
+
+function renderGuitar(chord) {
+  const svg = document.getElementById('fretSvg');
+  const openNotes=["E","A","D","G","B","E"];
+  const frets=12, W=360, H=130;
+  const fW=(W-44)/frets, strH=(H-24)/5;
+  let out='';
+  // fret lines
+  for(let f=0;f<=frets;f++){
+    const x=44+f*fW;
+    out+=`<line x1="${x}" y1="12" x2="${x}" y2="${H-12}" stroke="rgba(255,255,255,0.15)" stroke-width="${f===0?2.5:0.5}"/>`;
+  }
+  // strings & dots
+  for(let s=0;s<6;s++){
+    const y=12+s*strH;
+    const open=openNotes[s];
+    out+=`<line x1="44" y1="${y}" x2="${W}" y2="${y}" stroke="rgba(255,255,255,0.25)" stroke-width="${s===0||s===5?1:0.6}"/>`;
+    out+=`<text x="22" y="${y+4}" font-size="10" fill="#5a5a70" text-anchor="middle">${open}</text>`;
+    for(let f=1;f<=frets;f++){
+      const noteIdx=(CHR.indexOf(norm(open))+f)%12;
+      const note=CHR[noteIdx];
+      const cls=getNoteClass(note,chord);
+      if(cls){
+        const cx=44+(f-0.5)*fW, cy=y;
+        const fill=cls==='root-k'?'#4a9eff':cls==='chord-tone'?'#4cd48a':'#ffb940';
+        out+=`<circle cx="${cx}" cy="${cy}" r="7" fill="${fill}" opacity="0.85"/>`;
+        out+=`<text x="${cx}" y="${cy+4}" font-size="9" fill="${cls==='tension'?'#333':'#000'}" text-anchor="middle" font-weight="700">${note}</text>`;
+      }
+    }
+  }
+  // fret numbers
+  for(let f=3;f<=frets;f+=3){
+    const x=44+(f-0.5)*fW;
+    out+=`<text x="${x}" y="${H-2}" font-size="9" fill="#3a3a50" text-anchor="middle">${f}</text>`;
+  }
+  svg.innerHTML=out;
+}
+
+function setView(v,btn) {
+  view=v;
+  document.getElementById('pianoView').style.display=v==='piano'?'':'none';
+  document.getElementById('guitarView').style.display=v==='guitar'?'':'none';
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function togglePlay() { playing?pausePlay():startPlay(); }
+
+function startPlay() {
+  playing=true;
+  document.getElementById('playIcon').textContent='⏸';
+  document.getElementById('playLabel').textContent='一時停止';
+  const song=SONGS[songIdx];
+  playChordSound(song.chords[chordIdx]);
+  const msPerBeat=60000/bpm;
+  timerId=setInterval(()=>{
+    beat++;
+    if(beat%4===0){
+      chordIdx=(chordIdx+1)%song.chords.length;
+      updateDisplay();
+      playChordSound(song.chords[chordIdx]);
+    }
+  },msPerBeat);
+}
+
+function pausePlay() {
+  playing=false;
+  clearInterval(timerId);
+  document.getElementById('playIcon').textContent='▶';
+  document.getElementById('playLabel').textContent='再生';
+}
+
+function stopAll() {
+  pausePlay();
+  chordIdx=0; beat=0;
+  renderChords(); updateDisplay();
+}
+
+// Init
+renderSongs(); renderChords(); updateDisplay();
+
+// Service Worker
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
